@@ -1,77 +1,99 @@
+import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { useGallery } from '@/hooks/useGallery';
+import { useSwipe } from '@/hooks/useSwipe';
+import { useSound } from '@/hooks/useSound';
+import { BOOKS, Book } from '@/lib/data';
+
+import { GalleryBackground } from '@/components/gallery/GalleryBackground';
+import { GalleryCarousel } from '@/components/gallery/GalleryCarousel';
+import { GalleryControls } from '@/components/gallery/GalleryControls';
+import { IntroVideo } from '@/components/intro/IntroVideo';
+import { BookMenu } from '@/components/menu/BookMenu';
+import { ArrowLeft } from 'lucide-react-native';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
-import { Link, Stack } from 'expo-router';
-import { MoonStarIcon, StarIcon, SunIcon } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
-import * as React from 'react';
-import { Image, type ImageStyle, View } from 'react-native';
 
-const LOGO = {
-  light: require('@/assets/images/react-native-reusables-light.png'),
-  dark: require('@/assets/images/react-native-reusables-dark.png'),
-};
+type AppState = 'intro' | 'menu' | 'gallery';
 
-const SCREEN_OPTIONS = {
-  title: 'React Native Reusables',
-  headerTransparent: true,
-  headerRight: () => <ThemeToggle />,
-};
+export default function Home() {
+  const [appState, setAppState] = useState<AppState>('intro');
+  const [selectedBook, setSelectedBook] = useState<Book>(BOOKS[0]);
 
-const IMAGE_STYLE: ImageStyle = {
-  height: 76,
-  width: 76,
-};
+  // Initialize gallery with the selected book's items
+  const { activeIndex, next, prev, setActiveIndex } = useGallery(selectedBook.items.length);
 
-export default function Screen() {
-  const { colorScheme } = useColorScheme();
+  // Setup sound effect
+  // Note: Sound path handling in RN requires require() or full format support.
+  // Passing a string path like page-flip.mp3 won't work directly with Audio.Sound.createAsync(require(...)) dynamically easily.
+  const playFlipSound = useSound('page-flip.mp3');
 
-  return (
-    <>
-      <Stack.Screen options={SCREEN_OPTIONS} />
-      <View className="flex-1 items-center justify-center gap-8 p-4">
-        <Image source={LOGO[colorScheme ?? 'light']} style={IMAGE_STYLE} resizeMode="contain" />
-        <View className="gap-2 p-4">
-          <Text className="ios:text-foreground font-mono text-sm text-muted-foreground">
-            1. Edit <Text variant="code">app/index.tsx</Text> to get started.
-          </Text>
-          <Text className="ios:text-foreground font-mono text-sm text-muted-foreground">
-            2. Save to see your changes instantly.
-          </Text>
-        </View>
-        <View className="flex-row gap-2">
-          <Link href="https://reactnativereusables.com" asChild>
-            <Button>
-              <Text>Browse the Docs</Text>
-            </Button>
-          </Link>
-          <Link href="https://github.com/founded-labs/react-native-reusables" asChild>
-            <Button variant="ghost">
-              <Text>Star the Repo</Text>
-              <Icon as={StarIcon} />
-            </Button>
-          </Link>
-        </View>
-      </View>
-    </>
-  );
-}
+  // Wrapper functions to play sound + navigate
+  const handleNext = () => {
+    if (next()) {
+      playFlipSound();
+    }
+  };
 
-const THEME_ICONS = {
-  light: SunIcon,
-  dark: MoonStarIcon,
-};
+  const handlePrev = () => {
+    if (prev()) {
+      playFlipSound();
+    }
+  };
 
-function ThemeToggle() {
-  const { colorScheme, toggleColorScheme } = useColorScheme();
+  const panResponder = useSwipe({
+    onSwipeLeft: handleNext,
+    onSwipeRight: handlePrev,
+  });
+
+  const handleBookSelect = (book: Book) => {
+    setSelectedBook(book);
+    setActiveIndex(0); // Reset to first page
+    setAppState('gallery');
+  };
+
+  const handleBackToMenu = () => {
+    setAppState('menu');
+  };
 
   return (
-    <Button
-      onPressIn={toggleColorScheme}
-      size="icon"
-      variant="ghost"
-      className="ios:size-9 rounded-full web:mx-4">
-      <Icon as={THEME_ICONS[colorScheme ?? 'light']} className="size-5" />
-    </Button>
+    <View
+      className="relative h-full w-full flex-1 items-center justify-center bg-zinc-950"
+      {...(appState === 'gallery' ? panResponder.panHandlers : {})}>
+      {/* State 1: Intro Video */}
+      {appState === 'intro' && <IntroVideo onComplete={() => setAppState('menu')} />}
+
+      {/* State 2: Book Menu */}
+      {appState === 'menu' && <BookMenu books={BOOKS} onSelect={handleBookSelect} />}
+
+      {/* State 3: Gallery */}
+      {appState === 'gallery' && (
+        <View className="h-full w-full flex-1 items-center justify-center">
+          {/* Layer 1: Background */}
+          <GalleryBackground
+            imageSrc="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=2730&auto=format&fit=crop"
+            overlayOpacity={0.7}
+          />
+
+          {/* Layer 2: Carousel */}
+          <GalleryCarousel items={selectedBook.items} activeIndex={activeIndex} />
+
+          {/* Layer 3: Controls */}
+          <GalleryControls onPrev={handlePrev} onNext={handleNext} />
+
+          {/* Back Button */}
+          <Button
+            onPress={handleBackToMenu}
+            variant="ghost"
+            className="absolute left-6 top-12 z-[60] rounded-full border border-white/20 bg-black/50"
+            style={
+              {
+                // React Native doesn't use fixed positioning the same way, absolute is relative to parent View
+              }
+            }>
+            <ArrowLeft size={20} color="white" />
+          </Button>
+        </View>
+      )}
+    </View>
   );
 }

@@ -1,7 +1,8 @@
-"use client";
+'use client';
 
-import { GalleryItem } from "./GalleryItem";
-import { MediaItem } from "@/lib/data";
+import { View } from 'react-native';
+import { GalleryItem } from './GalleryItem';
+import { MediaItem } from '@/lib/data';
 
 interface GalleryCarouselProps {
   items: MediaItem[];
@@ -24,42 +25,46 @@ export function GalleryCarousel({ items, activeIndex }: GalleryCarouselProps) {
     // Chỉ hiển thị (visible) các ảnh trong phạm vi 1
     const isVisible = Math.abs(offset) <= 1;
 
-    // if (!isVisible) return { display: "none" as const };
-    if (!shouldRender) return { display: "none" as const };
+    if (!shouldRender) return { display: 'none' as const };
 
-    const translateX = offset * 60;
-    const translateZ = isActive ? 0 : -300;
-    const rotateY = isActive ? 0 : offset < 0 ? 45 : -45;
-    // Nếu không nằm trong vùng nhìn thấy (tức là ở vị trí -2 hoặc 2), set opacity về 0
+    // React Native không hỗ trợ translateZ hoặc rotateY trong transform
+    // Chúng ta sẽ dùng translateX và scale để tạo hiệu ứng tương tự
+    const translateXValue = offset * 60; // Số % -> chuyển sang pixel trong GalleryItem nếu cần, hoặc giữ %
     const opacity = isVisible ? (isActive ? 1 : 0.6) : 0;
     const zIndex = isActive ? 20 : 10;
     const scale = isActive ? 1 : 0.8;
 
     return {
-      transform: `perspective(1000px) translateX(${translateX}%) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+      // Trong React Native, translateX phải là số (pixel), không phải string %
+      // Tuy nhiên, nếu bạn muốn dùng %, hãy tính toán trong GalleryItem dựa trên width
+      // Ở đây tôi sẽ để translateX là số pixel tương đối
+      transform: [
+        { translateX: translateXValue }, // Nếu cần % thì phải tính width * offset trong component
+        { scale },
+      ],
       opacity,
       zIndex,
-      pointerEvents: (isVisible
-        ? "auto"
-        : "none") as React.CSSProperties["pointerEvents"],
     };
   };
 
   return (
-    <div className="relative z-10 w-full max-w-[1200px] h-[60vh] flex items-center justify-center">
+    <View
+      // Bỏ className nếu gây lỗi NativeWind, dùng style thuần
+      style={{
+        position: 'relative',
+        zIndex: 10,
+        height: '60%', // 60vh ~ 60% of screen height
+        width: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      pointerEvents="box-none">
       {items.map((item, index) => {
         const style = getItemStyle(index);
         const isActive = index === activeIndex;
 
-        return (
-          <GalleryItem
-            key={item.id}
-            item={item}
-            style={style}
-            isActive={isActive}
-          />
-        );
+        return <GalleryItem key={item.id} item={item} style={style as any} isActive={isActive} />;
       })}
-    </div>
+    </View>
   );
 }

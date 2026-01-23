@@ -1,6 +1,4 @@
-"use client";
-
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef } from 'react';
 
 export function useGallery(totalItems: number) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -27,10 +25,10 @@ export function useGallery(totalItems: number) {
 
     setTimeout(() => {
       isAnimating.current = false;
-    }, 500);
+    }, 500); // Match transition duration
 
     return true;
   }, [totalItems]);
 
-  return { activeIndex, setActiveIndex, next, prev };
+  return { activeIndex, next, prev, setActiveIndex };
 }

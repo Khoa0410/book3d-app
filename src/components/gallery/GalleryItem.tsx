@@ -1,110 +1,104 @@
-"use client";
-
-import { MediaItem } from "@/lib/data";
-import Image from "next/image";
-import { useState } from "react";
+import { View, Image, Text, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { MediaItem } from '@/lib/data';
+import { useState } from 'react';
 
 interface GalleryItemProps {
   item: MediaItem;
-  style: React.CSSProperties;
+  style: any;
   isActive: boolean;
   // isLoaded không cần truyền từ ngoài nữa
 }
 
 export function GalleryItem({ item, style, isActive }: GalleryItemProps) {
   const [isLoaded, setIsLoaded] = useState(false);
-  const isHidden = style.display === "none";
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+
+  // Convert dimensions
+  // width: "min(95%, 150vh)" -> JS calc
+  const calculatedWidth = Math.min(windowWidth * 0.95, windowHeight * 1.5);
+
+  const isHidden = style.display === 'none';
+
+  const containerStyle = {
+    width: calculatedWidth,
+    maxWidth: windowWidth * 1.4,
+    aspectRatio: 36 / 23,
+    ...style,
+    ...(isHidden && {
+      opacity: 0,
+      zIndex: -1,
+    }),
+  };
 
   return (
-    <div
-      className="absolute transition-all duration-500 ease-out origin-center"
-      style={{
-        width: "min(95%, 150vh)",
-        maxWidth: "140vw",
-        aspectRatio: "36/23",
-        ...style,
-        ...(isHidden && {
-          visibility: "hidden",
-          pointerEvents: "none",
-          position: "absolute",
-          zIndex: -1,
-        }),
-      }}
-    >
+    <View
+      className="absolute items-center justify-center"
+      style={containerStyle}
+      pointerEvents={isHidden ? 'none' : 'auto'}>
       {/* Card Container */}
-      <div className="w-full h-full relative rounded-lg overflow-hidden shadow-2xl bg-black border border-white/10">
+      <View className="relative h-full w-full overflow-hidden rounded-lg border border-white/10 bg-black">
         {/* Loading Placeholder */}
-        {!isLoaded && item.type === "image" && (
-          <div className="absolute inset-0 bg-gray-900 animate-pulse flex items-center justify-center z-10">
-            <div className="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin" />
-          </div>
+        {!isLoaded && item.type === 'image' && (
+          <View className="absolute inset-0 z-10 flex items-center justify-center bg-gray-900">
+            <ActivityIndicator size="large" color="#ffffff" />
+          </View>
         )}
 
         {/* Media Content */}
-        {item.type === "video" ? (
-          <video
-            src={item.url}
-            className="w-full h-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
-            onLoadedData={() => setIsLoaded(true)}
-          />
-        ) : item.type === "pdf" ? (
-          <div className="w-full h-full bg-white flex flex-col items-center justify-center text-rose-600 border-[10px] border-rose-600">
-            <span className="text-6xl font-bold">PDF</span>
-            <div className="mt-4 w-1/2 h-2 bg-gray-300 rounded" />
-            <div className="mt-2 w-1/3 h-2 bg-gray-300 rounded" />
-          </div>
+        {item.type === 'video' ? (
+          <View className="h-full w-full items-center justify-center bg-gray-800">
+            {/* Placeholder for video */}
+            <Text className="font-bold text-white">Video Placeholder</Text>
+            <Text className="px-4 text-center text-xs text-gray-400">
+              Video playback requires expo-av
+            </Text>
+          </View>
+        ) : item.type === 'pdf' ? (
+          <View className="flex h-full w-full flex-col items-center justify-center border-[10px] border-rose-600 bg-white">
+            <Text className="text-6xl font-bold text-rose-600">PDF</Text>
+            <View className="mt-4 h-2 w-1/2 rounded bg-gray-300" />
+            <View className="mt-2 h-2 w-1/3 rounded bg-gray-300" />
+          </View>
         ) : (
           <Image
-            src={item.url}
+            source={typeof item.url === 'number' ? item.url : { uri: item.url }}
             alt={item.title}
-            fill
-            sizes="100vw"
-            className={`object-cover transition-opacity duration-300 ${
-              isLoaded ? "opacity-100" : "opacity-0"
-            }`}
-            priority={isActive} // Ưu tiên tải ảnh đang active
-            // QUAN TRỌNG: unoptimized={true} giữ nguyên file gốc và ICC Profile
-            // Giúp hiển thị đúng màu sắc như file gốc
-            unoptimized={true}
-            onLoad={() => setIsLoaded(true)}
+            className={`h-full w-full ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+            // priority={isActive} // Not directly supported in RN Image
+            resizeMode="cover"
+            onLoadEnd={() => setIsLoaded(true)}
           />
         )}
 
         {/* Overlay */}
-        <div
-          className={`absolute inset-0 bg-black transition-opacity duration-500 pointer-events-none ${
-            isActive ? "opacity-0" : "opacity-40"
-          }`}
+        <View
+          className={`absolute inset-0 bg-black ${isActive ? 'opacity-0' : 'opacity-40'}`}
+          pointerEvents="none"
         />
-      </div>
 
-      {/* Reflection Effect */}
-      {!isHidden && (
-        <div
-          className="absolute top-full left-0 w-full h-full opacity-30 pointer-events-none"
-          style={{
-            transform: "scaleY(-1) translateY(-10px)",
-            maskImage: "linear-gradient(transparent, transparent 60%, black)",
-            WebkitMaskImage:
-              "linear-gradient(transparent, transparent 60%, black)",
-          }}
-        >
-          {item.type === "image" && (
-            <Image
-              src={item.url}
-              alt=""
-              fill
-              sizes="100vw"
-              className="object-cover rounded-lg blur-[2px]"
-              // unoptimized={true} // Đồng bộ với ảnh chính
-            />
-          )}
-        </div>
-      )}
-    </div>
+        {/* Reflection Effect */}
+        {!isHidden && (
+          <View
+            className="absolute left-0 top-full h-full w-full opacity-30"
+            pointerEvents="none"
+            style={{
+              transform: [{ scaleY: -1 }, { translateY: -10 }],
+            }}>
+            {item.type === 'image' && (
+              <View className="h-full w-full">
+                <Image
+                  source={typeof item.url === 'number' ? item.url : { uri: item.url }}
+                  className="h-full w-full rounded-lg"
+                  resizeMode="cover"
+                  blurRadius={2} // blur effect
+                />
+                {/* Gradient mask simulation */}
+                <View className="absolute inset-0 bg-black/50" />
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+    </View>
   );
 }

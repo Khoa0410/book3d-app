@@ -1,10 +1,7 @@
-'use client';
-
+import React from 'react';
+import { View, TouchableOpacity, Image } from 'react-native';
 import { Book } from '@/lib/data';
-import Image from 'next/image';
-import { Button } from '@/components/ui/button';
 import { BookOpen } from 'lucide-react-native';
-import { cn } from '@/lib/utils';
 
 interface BookCircleNavProps {
   books: Book[];
@@ -33,9 +30,12 @@ export function BookCircleNav({
     const angle = startAngle + index * angleStep;
     const angleRad = (angle * Math.PI) / 180;
 
+    // React Native coordinate system: 0,0 is top-left.
+    // 50 + ... means 50% + ...
+    // Using pixel values directly often simpler
     return {
-      x: 50 + (Math.cos(angleRad) * radius * 100) / circleSize,
-      y: 50 + (Math.sin(angleRad) * radius * 100) / circleSize,
+      x: circleSize / 2 + Math.cos(angleRad) * radius,
+      y: circleSize / 2 + Math.sin(angleRad) * radius,
       angle,
     };
   };
@@ -45,109 +45,76 @@ export function BookCircleNav({
     const angle = 45; // Bottom-right position
     const angleRad = (angle * Math.PI) / 180;
     return {
-      x: 50 + (Math.cos(angleRad) * radius * 100) / circleSize,
-      y: 50 + (Math.sin(angleRad) * radius * 100) / circleSize,
+      x: circleSize / 2 + Math.cos(angleRad) * radius,
+      y: circleSize / 2 + Math.sin(angleRad) * radius,
     };
   };
 
   const actionPos = getActionButtonPosition();
 
   // Responsive button sizes
-  const buttonSize = Math.max(60, Math.min(80, circleSize / 8));
+  const buttonSize = Math.max(50, Math.min(70, circleSize / 8));
 
   return (
-    <div
-      className="relative"
+    <View
+      className="relative items-center justify-center"
       style={{
-        width: `${circleSize}px`,
-        height: `${circleSize}px`,
+        width: circleSize,
+        height: circleSize,
       }}>
       {/* Decorative Circle Border */}
-      <div
-        className="pointer-events-none absolute rounded-full border-2 border-white/10"
+      <View
+        className="absolute rounded-full border-2 border-white/10"
         style={{
-          width: '100%',
-          height: '100%',
-          left: '0',
-          top: '0',
+          width: circleSize,
+          height: circleSize,
+          borderRadius: circleSize / 2,
         }}
+        pointerEvents="none"
       />
 
       {/* Book List Buttons - Left Arc */}
       {books.map((book, index) => {
         const pos = getBookButtonPosition(index, books.length);
+        const isActive = activeBook.id === book.id;
+
         return (
-          <button
+          <TouchableOpacity
             key={book.id}
-            onClick={() => onBookSelect(book)}
-            className={cn(
-              'group absolute rounded-full transition-all duration-500',
-              'flex items-center justify-center',
-              activeBook.id === book.id
-                ? 'z-20 scale-110 bg-white shadow-[0_0_30px_rgba(255,255,255,0.5)]'
-                : 'z-40 border-2 border-white/30 bg-white/20 backdrop-blur-md hover:bg-white/40'
-            )}
+            onPress={() => onBookSelect(book)}
             style={{
-              width: `${buttonSize}px`,
-              height: `${buttonSize}px`,
-              left: `${pos.x}%`,
-              top: `${pos.y}%`,
-              transform: 'translate(-50%, -50%)',
+              width: buttonSize,
+              height: buttonSize,
+              left: pos.x - buttonSize / 2,
+              top: pos.y - buttonSize / 2,
+              transform: [{ scale: isActive ? 1.2 : 1 }], // Simple scale
             }}>
-            <div className="relative h-full w-full overflow-hidden rounded-full">
-              <div
-                style={{
-                  width: buttonSize * 2.5, // phóng to hơn button
-                  height: buttonSize * 2,
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  transform: 'translate(-50%, -50%)',
-                }}>
-                <Image
-                  src={book.cover}
-                  alt={book.title}
-                  fill
-                  className="object-cover"
-                  sizes={`${buttonSize}px`}
-                />
-              </div>
-              <div
-                className={cn(
-                  'absolute inset-0 transition-opacity',
-                  activeBook.id === book.id ? 'bg-black/0' : 'bg-black/40 group-hover:bg-black/20'
-                )}
-              />
-            </div>
-          </button>
+            {/* Hình ảnh thu nhỏ của bìa sách */}
+            <Image
+              source={typeof book.cover === 'number' ? book.cover : { uri: book.cover }}
+              resizeMode="cover"
+              className="h-full w-full opacity-90"
+              blurRadius={isActive ? 0 : 2} // Chỉ làm mờ khi không active
+            />
+
+            {/* Overlay tối đè lên */}
+            {!isActive && <View className="absolute inset-0 bg-black/40" />}
+          </TouchableOpacity>
         );
       })}
 
-      {/* Action Button - Right side */}
-      <div
-        className="absolute z-40"
+      {/* Action Button - Open Book */}
+      <TouchableOpacity
+        onPress={onActionClick}
+        className="absolute z-50 flex items-center justify-center rounded-full bg-rose-600 shadow-lg shadow-rose-600/50"
         style={{
-          left: `${actionPos.x}%`,
-          top: `${actionPos.y}%`,
-          transform: 'translate(-50%, -50%)',
+          width: buttonSize * 1.5,
+          height: buttonSize * 1.5,
+          left: actionPos.x - (buttonSize * 1.5) / 2,
+          top: actionPos.y - (buttonSize * 1.5) / 2,
         }}>
-        <Button
-          size="lg"
-          className="rounded-full bg-white p-0 text-black shadow-[0_0_30px_rgba(255,255,255,0.4)] transition-all hover:scale-110 hover:bg-white/90"
-          style={{
-            width: `${buttonSize}px`,
-            height: `${buttonSize}px`,
-          }}
-          onClick={onActionClick}>
-          <BookOpen
-            className="transition-all"
-            style={{
-              width: `${buttonSize * 0.4}px`,
-              height: `${buttonSize * 0.4}px`,
-            }}
-          />
-        </Button>
-      </div>
-    </div>
+        <BookOpen size={32} color="white" strokeWidth={2.5} />
+      </TouchableOpacity>
+    </View>
   );
 }
