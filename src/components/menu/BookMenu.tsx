@@ -42,7 +42,7 @@ export function BookMenu({ books, onSelect }: BookMenuProps) {
         // Ensure path is resolvable in RN (might need require() or remote URL)
         // If it's a local file, using require is safer, but GalleryBackground expects string uri currently.
         // Assuming GalleryBackground handles uri string correctly.
-        imageSrc="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=2730&auto=format&fit=crop"
+        imageSrc={require('../../../assets/images/Background/Background3.jpg')}
         overlayOpacity={0.7}
       />
 

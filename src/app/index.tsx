@@ -7,11 +7,8 @@ import { BOOKS, Book } from '@/lib/data';
 
 import { GalleryBackground } from '@/components/gallery/GalleryBackground';
 import { GalleryCarousel } from '@/components/gallery/GalleryCarousel';
-import { GalleryControls } from '@/components/gallery/GalleryControls';
 import { IntroVideo } from '@/components/intro/IntroVideo';
 import { BookMenu } from '@/components/menu/BookMenu';
-import { ArrowLeft } from 'lucide-react-native';
-import { Button } from '@/components/ui/button';
 
 type AppState = 'intro' | 'menu' | 'gallery';
 
@@ -70,28 +67,12 @@ export default function Home() {
         <View className="h-full w-full flex-1 items-center justify-center">
           {/* Layer 1: Background */}
           <GalleryBackground
-            imageSrc="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=2730&auto=format&fit=crop"
+            imageSrc={require('../../assets/images/Background/Background3.jpg')}
             overlayOpacity={0.7}
           />
 
           {/* Layer 2: Carousel */}
           <GalleryCarousel items={selectedBook.items} activeIndex={activeIndex} />
-
-          {/* Layer 3: Controls */}
-          <GalleryControls onPrev={handlePrev} onNext={handleNext} />
-
-          {/* Back Button */}
-          <Button
-            onPress={handleBackToMenu}
-            variant="ghost"
-            className="absolute left-6 top-12 z-[60] rounded-full border border-white/20 bg-black/50"
-            style={
-              {
-                // React Native doesn't use fixed positioning the same way, absolute is relative to parent View
-              }
-            }>
-            <ArrowLeft size={20} color="white" />
-          </Button>
         </View>
       )}
     </View>

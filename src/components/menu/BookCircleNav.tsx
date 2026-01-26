@@ -82,12 +82,17 @@ export function BookCircleNav({
           <TouchableOpacity
             key={book.id}
             onPress={() => onBookSelect(book)}
+            className={`absolute items-center justify-center rounded-full border-2 ${
+              isActive ? 'border-white' : 'border-white/30'
+            }`}
             style={{
+              position: 'absolute',
               width: buttonSize,
               height: buttonSize,
               left: pos.x - buttonSize / 2,
               top: pos.y - buttonSize / 2,
               transform: [{ scale: isActive ? 1.2 : 1 }], // Simple scale
+              overflow: 'hidden',
             }}>
             {/* Hình ảnh thu nhỏ của bìa sách */}
             <Image
@@ -95,6 +100,7 @@ export function BookCircleNav({
               resizeMode="cover"
               className="h-full w-full opacity-90"
               blurRadius={isActive ? 0 : 2} // Chỉ làm mờ khi không active
+              style={{ transform: [{ scale: 2.2 }] }}
             />
 
             {/* Overlay tối đè lên */}
@@ -106,14 +112,14 @@ export function BookCircleNav({
       {/* Action Button - Open Book */}
       <TouchableOpacity
         onPress={onActionClick}
-        className="absolute z-50 flex items-center justify-center rounded-full bg-rose-600 shadow-lg shadow-rose-600/50"
+        className="absolute z-50 flex items-center justify-center rounded-full bg-white"
         style={{
-          width: buttonSize * 1.5,
-          height: buttonSize * 1.5,
-          left: actionPos.x - (buttonSize * 1.5) / 2,
-          top: actionPos.y - (buttonSize * 1.5) / 2,
+          width: buttonSize,
+          height: buttonSize,
+          left: actionPos.x - buttonSize / 2,
+          top: actionPos.y - buttonSize / 2,
         }}>
-        <BookOpen size={32} color="white" strokeWidth={2.5} />
+        <BookOpen size={32} color="black" strokeWidth={1.5} />
       </TouchableOpacity>
     </View>
   );

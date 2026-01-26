@@ -8,7 +8,7 @@ interface Book3DProps {
 
 export function Book3D({ book, circleSize }: Book3DProps) {
   const aspectRatio = 2480 / 3508; // width / height
-  const bookHeight = circleSize * 0.6; // Scale down a bit for mobile
+  const bookHeight = circleSize * 1.2; // Scale down a bit for mobile
   const bookWidth = bookHeight * aspectRatio;
 
   return (
